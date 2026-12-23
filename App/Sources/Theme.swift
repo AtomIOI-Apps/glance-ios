@@ -171,6 +171,7 @@ struct Screen<S: Decodable & Sendable, Content: View>: View {
     @Binding var jump: String?
     @ViewBuilder var content: (S?) -> Content
     @Environment(\.scenePhase) private var phase
+    @State private var pulls = 0
 
     private struct Key: Equatable { let range: String?; let active: Bool }
 
@@ -185,7 +186,11 @@ struct Screen<S: Decodable & Sendable, Content: View>: View {
                     .padding(.horizontal, 16)
                     .padding(.bottom, 24)
                 }
-                .refreshable { await loader.load(range: range) }
+                .refreshable {
+                    await loader.load(range: range)
+                    pulls += 1
+                }
+                .sensoryFeedback(trigger: pulls) { _, _ in loader.failure == nil ? .success : .error }
                 .onChange(of: jump, initial: true) { _, target in
                     guard let target else { return }
                     Task {

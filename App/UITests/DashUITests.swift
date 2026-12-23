@@ -65,6 +65,21 @@ final class DashUITests: XCTestCase {
         XCTAssertTrue(app.navigationBars["Health"].waitForExistence(timeout: 5), "health row opens Health")
     }
 
+    func testUsageRefresh() {
+        let app = launch("-tab", "agents")
+        let button = any(app, "usage-refresh")
+        XCTAssertTrue(button.waitForExistence(timeout: 20), "refresh button exists")
+        for _ in 0..<6 where !button.isHittable { app.swipeUp() }
+        app.buttons["Claude"].firstMatch.tap()
+        let line = any(app, "usage-freshness")
+        XCTAssertEqual(line.label, "Claude checked 21m ago", "says how old the numbers really are")
+        snap("22-usage")
+        button.tap()
+        let fresh = expectation(for: NSPredicate(format: "label CONTAINS 'just now'"), evaluatedWith: line)
+        wait(for: [fresh], timeout: 10)
+        snap("23-usage-refreshed")
+    }
+
     func testMetricGraph() {
         let app = launch("-tab", "health")
         let tile = any(app, "metric-hrv")

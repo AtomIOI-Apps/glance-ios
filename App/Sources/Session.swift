@@ -77,7 +77,17 @@ final class Session {
         isPaired = false
     }
 
-    func get(_ path: String, query: [String: String] = [:]) async throws -> Data {
+    /// Asks home to pull a slow source now. Returns once the new numbers are in.
+    func refreshUsage(tab: String) async throws {
+        if demo {
+            try await Task.sleep(for: .seconds(1))
+            Demo.usageRefreshed = true
+            return
+        }
+        _ = try await get("api/refresh/usage", query: ["tab": tab], method: "POST", timeout: 60)
+    }
+
+    func get(_ path: String, query: [String: String] = [:], method: String = "GET", timeout: TimeInterval = 25) async throws -> Data {
         if demo { return try Demo.data(path, ref: query["ref"] ?? "") }
         guard let token, let base = ServerAddress.normalize(server) else { throw APIError.unauthorized }
         var parts = URLComponents(url: base.appendingPathComponent(path), resolvingAgainstBaseURL: false)
@@ -85,7 +95,8 @@ final class Session {
             parts?.queryItems = query.sorted { $0.key < $1.key }.map { URLQueryItem(name: $0.key, value: $0.value) }
         }
         guard let url = parts?.url else { throw APIError.badAddress }
-        var req = URLRequest(url: url)
+        var req = URLRequest(url: url, timeoutInterval: timeout)
+        req.httpMethod = method
         req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         let (data, status) = try await send(req)
         if status == 401 {
@@ -119,12 +130,16 @@ private final class NoRedirects: NSObject, URLSessionTaskDelegate {
 
 @MainActor
 enum Demo {
+    static var usageRefreshed = false
+
     static func data(_ path: String, ref: String) throws -> Data {
         if path.hasPrefix("api/img/") { return picture(ref, icon: path.hasSuffix("/icon")) }
         guard path.hasPrefix("api/page/"),
               let url = Bundle.main.url(forResource: "demo-" + path.dropFirst(9), withExtension: "json")
         else { throw APIError.offline }
-        return DemoData.expand(try Data(contentsOf: url))
+        let data = try Data(contentsOf: url)
+        guard usageRefreshed else { return DemoData.expand(data) }
+        return DemoData.expand(Data(String(decoding: data, as: UTF8.self).replacingOccurrences(of: "@t-1260", with: "@t-0").utf8))
     }
 
     /// Bright stand-in artwork, so screenshots show whether text stays readable on top of a picture.

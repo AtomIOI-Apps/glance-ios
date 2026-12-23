@@ -373,6 +373,8 @@ public struct Usage: Decodable, Sendable {
     }
     public struct Provider: Decodable, Sendable, Identifiable {
         public let name: String
+        /// When the limits were pulled from the provider. Can be half an hour before the page was loaded.
+        public let at: Date?
         public let error: String?
         public let windows: [Window]
         public let agents: [Agent]
