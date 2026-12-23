@@ -106,8 +106,8 @@ struct LabView: View {
     private func host(_ h: Host) -> some View {
         let i = point.flatMap { h.history.cpu.indices.contains($0) ? $0 : nil }
         let span = ranges.first { $0.0 == h.range }?.2 ?? 86_400
-        let cpu = i.map { h.history.cpu[$0] } ?? h.cpu
-        let ram = i.map { h.history.ram.indices.contains($0) ? h.history.ram[$0] : nil } ?? h.ram
+        let cpu: Double? = if let i { h.history.cpu[i] } else { h.cpu }
+        let ram: Double? = if let i { h.history.ram.indices.contains(i) ? h.history.ram[i] : nil } else { h.ram }
         return Card {
             HStack(alignment: .top, spacing: 26) {
                 legend("CPU", cpu, Theme.teal)
@@ -298,7 +298,8 @@ struct GuestSheet: View {
     @ViewBuilder private func row(_ name: String, _ v: [Double?], _ sel: Binding<Int?>, _ color: Color,
                                   _ text: (Double) -> String) -> some View {
         if v.contains(where: { $0 != nil }) {
-            let shown = sel.wrappedValue.flatMap { v.indices.contains($0) ? v[$0] : nil } ?? v.last { $0 != nil } ?? nil
+            let newest: Double? = v.compactMap { $0 }.last
+            let shown: Double? = sel.wrappedValue.flatMap { v.indices.contains($0) ? v[$0] : nil } ?? newest
             HStack {
                 Text(name).font(.footnote).foregroundStyle(Theme.sub)
                 Spacer()
