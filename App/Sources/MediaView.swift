@@ -52,7 +52,9 @@ struct MediaView: View {
         ForEach(items) { p in
             ZStack(alignment: .bottomLeading) {
                 RemoteImage(kind: "plex", ref: p.img, width: 800)
-                LinearGradient(colors: [.clear, .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
+                // Dark enough by the first line of text to read it on a white picture.
+                LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black.opacity(0.78), location: 0.42),
+                                       .init(color: .black.opacity(0.92), location: 1)], startPoint: .top, endPoint: .bottom)
                 VStack(alignment: .leading, spacing: 3) {
                     Text("\(p.state == "paused" ? "Paused" : "Playing") on \(p.player)")
                         .font(.footnote.weight(.semibold)).foregroundStyle(p.state == "paused" ? Theme.warn : Theme.good)
