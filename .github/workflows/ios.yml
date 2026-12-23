@@ -27,6 +27,11 @@ on:
         description: Optional -only-testing targets, comma-separated (blank = full tour)
         type: string
         default: ''
+      ui_runner:
+        description: Mac for the UI tests (use the other one when GitHub has none free)
+        type: choice
+        options: [macos-26, macos-15]
+        default: macos-26
 
 concurrency:
   group: ios-${{ github.ref }}
@@ -148,7 +153,7 @@ jobs:
       github.event_name == 'pull_request' ||
       (github.event_name == 'workflow_dispatch' && inputs.ui_tests) ||
       (github.event_name == 'push' && contains(github.event.head_commit.message, '[ui]'))
-    runs-on: macos-15   # macos-26 jobs went unacquired (capacity); macos-15 ships Xcode 26
+    runs-on: ${{ inputs.ui_runner || 'macos-26' }}   # capacity swings between the two; ship-retry alternates
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v4
