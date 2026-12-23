@@ -60,10 +60,11 @@ final class AppLock {
         switch phase {
         case .background:
             leftAt = Date()
-        case .active:
+        case .inactive, .active:
+            // Coming back passes through .inactive first; lock there, before anything private is drawn.
             if let leftAt, Date().timeIntervalSince(leftAt) > 60, !Session.shared.demo { (locked, asked) = (true, false) }
             leftAt = nil
-            if locked, !asked, Session.shared.isPaired { Task { await unlock() } }
+            if phase == .active, locked, !asked, Session.shared.isPaired { Task { await unlock() } }
         default: break
         }
     }
@@ -100,23 +101,26 @@ struct Root: View {
             }
         }
         .animation(.easeOut(duration: 0.3), value: session.isPaired)
-        .animation(.easeOut(duration: 0.3), value: lock.locked)
+        // Fade when unlocking only: a fade while locking would show the data on its way out.
+        .animation(lock.locked ? nil : .easeOut(duration: 0.3), value: lock.locked)
         .privacyCover()
         .onChange(of: phase, initial: true) { _, p in lock.phaseChanged(p) }
         .onChange(of: session.isPaired) { _, paired in if !paired { store.reset() } }
     }
 }
 
-/// Hides personal data in the app switcher. Sheets sit above the root view, so they apply it too.
+/// Hides personal data in the app switcher. Sheets sit above the root view (and the lock screen), so they apply it too.
 private struct PrivacyCover: ViewModifier {
+    let sheet: Bool
     @Environment(\.scenePhase) private var phase
+    @Environment(AppLock.self) private var lock
     func body(content: Content) -> some View {
-        content.overlay { if phase == .background { Theme.bg.ignoresSafeArea() } }
+        content.overlay { if phase == .background || (sheet && lock.locked) { Theme.bg.ignoresSafeArea() } }
     }
 }
 
 extension View {
-    func privacyCover() -> some View { modifier(PrivacyCover()) }
+    func privacyCover(sheet: Bool = false) -> some View { modifier(PrivacyCover(sheet: sheet)) }
 }
 
 struct Tabs: View {
@@ -256,6 +260,6 @@ struct SheetFrame<Content: View>: View {
         .presentationCornerRadius(34)
         .presentationBackground(Theme.card)
         .preferredColorScheme(.dark)
-        .privacyCover()
+        .privacyCover(sheet: true)
     }
 }

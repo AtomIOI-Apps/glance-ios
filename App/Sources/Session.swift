@@ -78,7 +78,7 @@ final class Session {
     }
 
     func get(_ path: String, query: [String: String] = [:]) async throws -> Data {
-        if demo { return try Demo.data(path) }
+        if demo { return try Demo.data(path, ref: query["ref"] ?? "") }
         guard let token, let base = ServerAddress.normalize(server) else { throw APIError.unauthorized }
         var parts = URLComponents(url: base.appendingPathComponent(path), resolvingAgainstBaseURL: false)
         if !query.isEmpty {
@@ -117,12 +117,30 @@ private final class NoRedirects: NSObject, URLSessionTaskDelegate {
     }
 }
 
+@MainActor
 enum Demo {
-    static func data(_ path: String) throws -> Data {
+    static func data(_ path: String, ref: String) throws -> Data {
+        if path.hasPrefix("api/img/") { return picture(ref, icon: path.hasSuffix("/icon")) }
         guard path.hasPrefix("api/page/"),
               let url = Bundle.main.url(forResource: "demo-" + path.dropFirst(9), withExtension: "json")
         else { throw APIError.offline }
         return DemoData.expand(try Data(contentsOf: url))
+    }
+
+    /// Bright stand-in artwork, so screenshots show whether text stays readable on top of a picture.
+    private static func picture(_ ref: String, icon: Bool) -> Data {
+        let hue = CGFloat(ref.unicodeScalars.reduce(0) { ($0 * 31 + Int($1.value)) % 360 }) / 360
+        let size = icon ? CGSize(width: 128, height: 128) : CGSize(width: 600, height: 600)
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        return UIGraphicsImageRenderer(size: size, format: format).pngData { context in
+            if !icon {
+                UIColor(hue: hue, saturation: 0.25, brightness: 0.95, alpha: 1).setFill()
+                context.fill(CGRect(origin: .zero, size: size))
+            }
+            UIColor(hue: hue, saturation: 0.65, brightness: 0.85, alpha: 1).setFill()
+            context.cgContext.fillEllipse(in: CGRect(origin: .zero, size: size).insetBy(dx: size.width * 0.12, dy: size.height * 0.12))
+        }
     }
 }
 

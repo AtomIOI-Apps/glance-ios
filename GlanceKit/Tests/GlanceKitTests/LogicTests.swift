@@ -75,13 +75,13 @@ final class LogicTests: XCTestCase {
           {"name":"Photos","group":"View","icon":"x","url":"https://example.com","up":false,"ms":5,"down_since":1797991860,"home_only":false},
           {"name":"Files","group":"View","icon":"x","url":"https://example.com","up":true,"ms":5,"down_since":null,"home_only":false}]},
         "waiting":{"ok":true,"at":1,"error":null,"data":{"count":1,"first":"Pick a color"}},
-        "updates":{"ok":true,"at":1,"error":null,"data":{"total":9,"counts":{"security":0,"needed":2},"generated":"","items":[]}},
+        "updates":{"ok":true,"at":1,"error":null,"data":{"total":9,"counts":{"security":1,"needed":2},"generated":"","items":[]}},
         "health":{"ok":true,"at":1,"error":null,"data":[{"metric":"rhr","value":63,"low":57,"high":62,"average":60},{"metric":"new_one","value":1,"low":2,"high":3,"average":2}]}
         """#)
         let a = Attention.list(h, now: now)
         XCTAssertEqual(a.map(\.title), ["Photos is down", "agent task is waiting on you", "updates need attention",
                                         "Resting heart rate is up"])
-        XCTAssertEqual(a.map(\.detail), ["Not answering, first seen 2m ago", "Pick a color", "2 needed",
+        XCTAssertEqual(a.map(\.detail), ["Not answering, first seen 2m ago", "Pick a color", "1 security, 2 needed",
                                          "63 bpm, 3 above your average"])
         XCTAssertEqual(a.map(\.level), [.bad, .bad, .warn, .warn])
         XCTAssertEqual(a.last?.target, .metric("rhr"))

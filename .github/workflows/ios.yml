@@ -28,7 +28,7 @@ on:
         type: string
         default: ''
       ui_runner:
-        description: Mac for the UI tests (use the other one when GitHub has none free)
+        description: Mac to run on (use the other one when GitHub has none free)
         type: choice
         options: [macos-26, macos-15]
         default: macos-26
@@ -45,7 +45,7 @@ jobs:
   ship:
     name: Build → TestFlight
     if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.testflight)
-    runs-on: macos-15   # macos-26 jobs went unacquired (capacity); macos-15 ships Xcode 26
+    runs-on: ${{ inputs.ui_runner || 'macos-26' }}   # same choice as the UI job; either type can run out
     timeout-minutes: 40
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}

@@ -27,7 +27,7 @@ public struct Attention: Sendable, Identifiable, Equatable {
             let security = c["security"] ?? 0, needed = c["needed"] ?? 0
             if security + needed > 0 {
                 let parts = [security > 0 ? "\(security) security" : nil, needed > 0 ? "\(needed) needed" : nil]
-                out.append(.init(id: "updates", level: security > 0 ? .bad : .warn, badge: "\(security + needed)",
+                out.append(.init(id: "updates", level: .warn, badge: "\(security + needed)",
                                  title: security + needed == 1 ? "update needs attention" : "updates need attention",
                                  detail: parts.compactMap { $0 }.joined(separator: ", "), target: .updates))
             }
